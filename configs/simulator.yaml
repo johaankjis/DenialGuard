@@ -1,0 +1,134 @@
+# DenialGuard simulator settings. Every value is a SYNTHETIC design assumption,
+# not an estimate of real claims behaviour.
+#
+# Conventions
+#   * Days are zero-based submission days: day 0 = start_date, last = simulation_days - 1.
+#   * "share"/weight values are relative (>= 0, at least one > 0); they need not sum to 1.
+#   * "*_rate" values are probabilities in [0, 1].
+#   * Nothing here varies with submission day, so generated inputs do not change
+#     when a payer policy changes (see payer_rules.yaml).
+version: "1.0"
+
+seed: 42                  # integer; callers pass the stage seed explicitly
+claim_count: 60000        # integer >= 1, includes repeat submissions
+simulation_days: 730      # integer >= 1
+start_date: "2024-01-01"  # ISO date of submission day 0
+
+population:
+  patient_count: 12000      # integer >= 1; each patient keeps one payer
+  provider_count: 200       # integer >= 1
+  providers_per_patient: 3  # integer in [1, provider_count]
+
+# share: relative patient volume.
+# auth_on_file_factor in [0, 1]: scales the procedure's auth_on_file_rate.
+# PAYER_B providers seldom record authorizations. That habit is constant over
+# time, including after the policy change.
+payers:
+  PAYER_A: {share: 0.25, auth_on_file_factor: 1.0}
+  PAYER_B: {share: 0.35, auth_on_file_factor: 0.5}
+  PAYER_C: {share: 0.22, auth_on_file_factor: 1.0}
+  PAYER_D: {share: 0.18, auth_on_file_factor: 1.0}
+
+# Submission minus service date. Most claims follow a rounded lognormal; a
+# late_share of claims is drawn uniformly from [late_min, max] (inclusive).
+submission_delay_days:
+  routine_median: 12   # > 0
+  routine_sigma: 0.7   # log-scale spread in [0, 3]
+  late_share: 0.05     # [0, 1]
+  late_min: 60         # integer >= 0
+  max: 240             # integer >= late_min; also caps routine delays
+
+# Genuine repeats copy an earlier claim and resubmit it later (max one each).
+repeat_submissions:
+  rate: 0.025          # [0, 1), target fraction of claim_count
+  min_days_after: 1    # integer >= 1
+  max_days_after: 30   # integer >= min_days_after
+
+# Relative weights for exactly 0, 1, 2, ... blank required fields.
+missing_field_count_weights: [0.88, 0.09, 0.02, 0.01]
+
+# Chance of a diagnosis outside the procedure's supported_diagnoses.
+weak_pairing_rate: 0.06
+
+diagnosis_groups:
+  - back_pain
+  - cancer
+  - cardiac_condition
+  - diabetes
+  - hypertension
+  - joint_injury
+  - mental_health
+  - respiratory_infection
+
+# billed_median > 0 dollars; billed_sigma = log-scale spread in [0, 3].
+# A diagnosis absent from supported_diagnoses is a weak pairing (CARC 50 trigger).
+procedures:
+  office_visit:
+    share: 0.32
+    billed_median: 180
+    billed_sigma: 0.35
+    auth_on_file_rate: 0.10
+    place_of_service: {office: 0.9, outpatient: 0.1}
+    supported_diagnoses: [back_pain, cancer, cardiac_condition, diabetes, hypertension, mental_health, respiratory_infection]
+  lab_test:
+    share: 0.20
+    billed_median: 120
+    billed_sigma: 0.5
+    auth_on_file_rate: 0.10
+    place_of_service: {office: 0.4, outpatient: 0.55, inpatient: 0.05}
+    supported_diagnoses: [cancer, cardiac_condition, diabetes, hypertension, respiratory_infection]
+  advanced_imaging:
+    share: 0.13
+    billed_median: 1600
+    billed_sigma: 0.45
+    auth_on_file_rate: 0.86
+    place_of_service: {outpatient: 0.85, inpatient: 0.15}
+    supported_diagnoses: [back_pain, cancer, cardiac_condition, joint_injury]
+  outpatient_surgery:
+    share: 0.08
+    billed_median: 6500
+    billed_sigma: 0.5
+    auth_on_file_rate: 0.90
+    place_of_service: {outpatient: 1.0}
+    supported_diagnoses: [back_pain, cancer, joint_injury]
+  physical_therapy:
+    share: 0.12
+    billed_median: 240
+    billed_sigma: 0.3
+    auth_on_file_rate: 0.80
+    place_of_service: {office: 0.6, outpatient: 0.4}
+    supported_diagnoses: [back_pain, joint_injury]
+  inpatient_admission:
+    share: 0.05
+    billed_median: 18000
+    billed_sigma: 0.6
+    auth_on_file_rate: 0.92
+    place_of_service: {inpatient: 1.0}
+    supported_diagnoses: [cancer, cardiac_condition, diabetes, mental_health, respiratory_infection]
+  emergency_care:
+    share: 0.10
+    billed_median: 2200
+    billed_sigma: 0.6
+    auth_on_file_rate: 0.05
+    place_of_service: {emergency: 1.0}
+    supported_diagnoses: [back_pain, cardiac_condition, diabetes, joint_injury, mental_health, respiratory_infection]
+
+# Uniform integer days from submission to decision, both ends inclusive.
+# The Milestone 1 contract requires 14 <= min <= max <= 30.
+adjudication_delay_days: {min: 14, max: 30}
+
+# logit = intercept + active trigger terms + payer effect + provider effect + noise
+# Trigger coefficients must be >= 0; standard deviations must be >= 0.
+# Payer effects are in payer_rules.yaml. Provider effects are Normal(0, sd).
+denial_model:
+  # Tuned from the -3.2 starting value so the full default run lands near the
+  # middle of the 10-15% denial-rate target.
+  intercept: -3.0
+  coefficients:
+    auth_required_but_missing: 2.6
+    past_filing_limit: 3.0
+    duplicate: 2.4
+    missing_field: 0.9  # per missing field
+    weak_diagnosis_pairing: 1.5
+  provider_effect_sd: 0.25
+  noise_sd: 0.4

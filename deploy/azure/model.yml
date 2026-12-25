@@ -1,0 +1,9 @@
+$schema: https://azuremlschemas.azureedge.net/latest/model.schema.json
+name: denialguard-xgboost-calibrated
+version: '3'
+type: mlflow_model
+# Overridden by operations.py with the unchanged, verified MLflow directory.
+path: .
+tags:
+  denialguard-role: candidate
+  denialguard-inventory-sha256: replace-inventory-digest

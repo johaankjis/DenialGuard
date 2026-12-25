@@ -1,0 +1,10 @@
+$schema: https://azuremlschemas.azureedge.net/latest/managedOnlineEndpoint.schema.json
+name: replace-endpoint
+auth_mode: aad_token
+public_network_access: enabled
+tags:
+  denialguard-project: milestone-6a
+identity:
+  type: user_assigned
+  user_assigned_identities:
+    - resource_id: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/replace-resource-group/providers/Microsoft.ManagedIdentity/userAssignedIdentities/replace-endpoint-identity

@@ -1,0 +1,43 @@
+# Fictional payer rules. Every limit, group and date is a SYNTHETIC assumption
+# and does not describe any real insurer.
+#
+# filing_limit_days: integer >= 0. A claim is late only when
+#   submitted_date - service_date is strictly greater than this limit.
+# denial_effect: additive log-odds effect for the payer.
+# auth_policy: history sorted by effective_day (zero-based submission day,
+#   inclusive). The first entry must be day 0. Each entry REPLACES the previous
+#   one, so auth_required_groups is the full list in force from that day.
+version: "1.0"
+
+payers:
+  PAYER_A:
+    filing_limit_days: 120
+    denial_effect: 0.0
+    auth_policy:
+      - effective_day: 0
+        auth_required_groups: [advanced_imaging, inpatient_admission, outpatient_surgery]
+
+  PAYER_B:
+    filing_limit_days: 90
+    denial_effect: 0.05
+    auth_policy:
+      - effective_day: 0
+        auth_required_groups: []
+      # The concept drift: on submission day 450 (day 449 is still under the old
+      # policy) these three groups begin to require prior authorization.
+      - effective_day: 450
+        auth_required_groups: [advanced_imaging, outpatient_surgery, physical_therapy]
+
+  PAYER_C:
+    filing_limit_days: 180
+    denial_effect: -0.15
+    auth_policy:
+      - effective_day: 0
+        auth_required_groups: [inpatient_admission, outpatient_surgery]
+
+  PAYER_D:
+    filing_limit_days: 120
+    denial_effect: 0.15
+    auth_policy:
+      - effective_day: 0
+        auth_required_groups: [advanced_imaging, inpatient_admission, outpatient_surgery, physical_therapy]

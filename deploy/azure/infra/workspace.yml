@@ -1,0 +1,15 @@
+$schema: https://azuremlschemas.azureedge.net/latest/workspace.schema.json
+name: replace-workspace
+resource_group: replace-resource-group
+location: eastus
+display_name: DenialGuard milestone 6A
+identity:
+  type: system_assigned
+system_datastores_auth_mode: identity
+tags:
+  denialguard-project: milestone-6a
+  denialguard-workspace: replace-workspace
+storage_account: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/replace-resource-group/providers/Microsoft.Storage/storageAccounts/replacestorage
+container_registry: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/replace-resource-group/providers/Microsoft.ContainerRegistry/registries/replaceacr
+key_vault: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/replace-resource-group/providers/Microsoft.KeyVault/vaults/replace-vault
+application_insights: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/replace-resource-group/providers/Microsoft.Insights/components/replace-insights

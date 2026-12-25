@@ -1,0 +1,11 @@
+$schema: https://azuremlschemas.azureedge.net/latest/registry.schema.json
+name: replace-registry
+location: eastus
+tags:
+  denialguard-project: milestone-6a
+  denialguard-workspace: replace-workspace
+replication_locations:
+  - location: eastus
+    storage_config:
+      storage_account_type: Standard_LRS
+      storage_account_hns: false
